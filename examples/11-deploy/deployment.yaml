@@ -1,0 +1,60 @@
+# ============================================================
+# 11강 예제 — 쿠버네티스 Deployment + Service
+# 적용:  kubectl apply -f 11-deploy/deployment.yaml
+# 상태:  kubectl get pods
+# 롤링 재시작(무중단 확인):  kubectl rollout restart deployment/myserver
+# ============================================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: myserver
+spec:
+  replicas: 3                      # 파드(서버 인스턴스) 3개 유지
+  selector:
+    matchLabels:
+      app: myserver
+  template:
+    metadata:
+      labels:
+        app: myserver
+    spec:
+      containers:
+        - name: myserver
+          image: myserver:1.0.0    # 위 Dockerfile 로 빌드한 이미지
+          ports:
+            - containerPort: 8080
+          env:
+            - name: ADDR
+              value: ":8080"
+          # liveness: 실패하면 쿠버네티스가 이 파드를 "재시작" (10강 /healthz)
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          # readiness: 실패하면 "트래픽만 차단"(재시작 X) (10강 /readyz)
+          readinessProbe:
+            httpGet:
+              path: /healthz        # 예제 서버엔 /readyz 가 없으니 healthz 사용
+              port: 8080
+            periodSeconds: 5
+          # 리소스 요청/제한 — 스케줄링과 안정성의 핵심
+          resources:
+            requests:               # 최소 보장량
+              cpu: 100m             # 0.1 코어
+              memory: 32Mi
+            limits:                 # 상한
+              cpu: 500m
+              memory: 64Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: myserver
+spec:
+  selector:
+    app: myserver                  # 이 라벨을 가진 파드들에게 로드밸런싱
+  ports:
+    - port: 80                     # 서비스 포트
+      targetPort: 8080             # 파드(컨테이너) 포트
