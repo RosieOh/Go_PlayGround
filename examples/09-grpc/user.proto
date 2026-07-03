@@ -1,0 +1,33 @@
+// ============================================================
+// 09강 예제 — gRPC 계약 정의 파일 (.proto)
+// 이 파일로부터 Go 코드를 "생성"합니다 (직접 손으로 안 씀).
+//
+// 준비물: protoc + Go 플러그인 (Study/09-grpc.md 참고)
+// 코드 생성:
+//   protoc --go_out=. --go-grpc_out=. user.proto
+// ============================================================
+syntax = "proto3";
+
+package user;
+option go_package = "goplayground/examples/09-grpc/userpb";
+
+// service = 원격으로 호출 가능한 함수들의 묶음
+service UserService {
+  // Unary(1요청-1응답) 방식의 원격 호출
+  rpc GetUser(GetUserRequest) returns (User);
+
+  // Server streaming(1요청-여러응답) — 여러 유저를 스트림으로
+  rpc ListUsers(ListUsersRequest) returns (stream User);
+}
+
+// message = 주고받는 데이터 구조. 뒤의 숫자(=1)는 "필드 번호"(와이어 식별자, 바꾸면 안 됨).
+message GetUserRequest {
+  int64 id = 1;
+}
+
+message ListUsersRequest {}
+
+message User {
+  int64 id = 1;
+  string name = 2;
+}
